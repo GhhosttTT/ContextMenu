@@ -1,62 +1,81 @@
 **[简体中文](README.md)** | **English**
-# ContextMenuManager
-![](Logo/Logo.png)
-------
-> 🖱️ A program to manage the Windows right-click context menu.
 
-## Download the binary
-* [Github Releases][GitHub Releases] or [Gitee Releases][Gitee Releases]
-* Download the zip file (recommended) or the exe file in the Assets list
-* About .NET versions: the .NET 3.5 and .NET 4.0 both are compatible with Windows Vista, 7, 8, 8.1, 10.
- Win7 comes with .NET 3.5, Win8, 8.1, 10 come with .NET 4.0 and up. Vista does not come with .NET 3.5 or 4.0. <br> You may need to install the appropriate [.NET Framework Runtime Library][.NET Framework Runtime Library].
+# Windows Context Menu Manager — Local Improvements
 
-## Key features
-* Enable and disable context menu options for files, folders, submenus (e.g. open, send to), Internet Explorer, and Win+X
-* Modify menu names and icons
-* Delete context menu entries
-* Navigate menus in the registry or File Explorer
-* Add custom menu items and commands
+This repository contains a Windows context-menu management tool for viewing, enabling, disabling, and locating context-menu entries for files, folders, desktop backgrounds, New, Send To, Open With, Shell, and ShellEx items.
 
-## Supported systems and features
-* Windows Vista, 7, 8, 8.1, 10
-* 32 and 64 bit operating systems
-* Support for display scaling, optimal at 150% DPI
-* localization support: contributions are welcome
+## Attribution and upstream project
 
-## Screenshots
-![](Screenshot/Screenshot-en.png)
+This project is based on the open-source project [BluePointLilac/ContextMenuManager](https://github.com/BluePointLilac/ContextMenuManager).
 
-## Third-party resources
-* Main program icon from [EasyIcon][EasyIcon]<br>![][AppIcon]
-* [Button icons][AppImage] from [Alibaba Iconfont][IconFont]![](Screenshot/AppImage.png)
+The original author, original copyright, and MIT License remain credited to the upstream project. This repository keeps the original project as its functional and structural foundation and adds local improvements to the interface, stability, testing, and menu-origin detection.
 
-## Updates
-* Program and dictionary updates can be installed within the program, overwriting the original files.
-* Due to limitations with Github and Gitee Raw, the program can only check for updates once a month. <br> The latest updates can always be found on [Github Releases][GitHub Releases] or [Gitee Releases][Gitee Releases].
+Upstream links:
 
-## Notices
-* Some special menu items (Shell extensions, file encryption(&Y)) may not be displayed in the context menu, but will still show as enabled within the program; this is normal.
-* Different context menu manager programs may use different methods for disabling menu options. Using multiple managers at the same time is not recommended. While other programs may use destructive methods, this program utilizes the registry keys provided by the system to hide menu items when possible.
-<br>If you have used other context menu managers in the past, use that program to restore the menu items before using this one in order to avoid any potential issues.
-* This program is not designed to perform clean uninstalls; however, it can help you find the registry and file locations of menu items so that they can be modified. If you are not familiar with such operations, it is recommended you use the enable/disable functions only.
+- [GitHub](https://github.com/BluePointLilac/ContextMenuManager)
+- [Gitee](https://gitee.com/BluePointLilac/ContextMenuManager)
 
-## Contact author
-* This program was developed independently by me (BluePointLilac), though I would like to thank [PcMoe][PcMoe] admin @坑晨 for answering my questions. There will inevitably be bugs, so any reports and suggestions are welcome.
-* My Bilibili page: [蓝点lilac][Bilibili]（Follow me!）
-* My e-mail: 1617859183@qq.com
+## Local improvements
 
-## Donations
-This program is completely free of charge; if you find this program useful, you can donate in yuan by scanning the QR codes below（WeChat, Alipay, QQ) 
-<br>Any amount is welcome，thank you for your understanding and support! Please also don't forget to star this repo (It means a lot to me!）<br>[Donate List](Donate.md)<br>![][Donate]
+### Interface and interaction
 
-  [EasyIcon]: https://www.easyicon.net/1208132-mouse_icon.html
-  [AppIcon]: ContextMenuManager/Properties/AppIcon.ico
-  [AppImage]: ContextMenuManager/Properties/Resources/Images
-  [IconFont]: https://www.iconfont.cn
-  [HashLnk]: https://github.com/riverar/hashlnk
-  [GitHub Releases]: https://github.com/BluePointLilac/ContextMenuManager/releases
-  [Gitee Releases]: https://gitee.com/BluePointLilac/ContextMenuManager/releases
-  [PcMoe]: http://www.pcmoe.net
-  [Bilibili]: https://space.bilibili.com/34492771
-  [Donate]: ContextMenuManager/Properties/Resources/Images/Donate.png
-  [.NET Framework Runtime Library]: https://dotnet.microsoft.com/download/dotnet-framework
+- Refined the main window with a dark toolbar, light sidebar, white list area, and restrained blue selection state.
+- Reworked sidebar selection rendering into a single drawing surface and fixed stale labels and blue selection blocks during rapid navigation.
+- Fixed the first-launch state where the menu list was loaded but the content area remained hidden.
+- Added System, Software, and Unknown origin badges for Shell and ShellEx entries.
+- Sorts software entries first and keeps Windows system entries at the bottom to reduce accidental system-menu changes.
+
+### Menu-origin detection
+
+- Checks command, icon, and associated-file paths before relying on registry key names.
+- Recognizes Windows, System32, Explorer, and CommandStore sources.
+- Recognizes Program Files, AppData, and common third-party software identifiers.
+- Added name detection for WPS, Kingsoft, WinRAR, 7-Zip, OneDrive, Notepad++, Adobe, Foxit, and other common applications.
+- Keeps entries as Unknown when the available evidence is insufficient.
+
+### Stability and security
+
+- Restricts network requests to HTTPS and adds timeouts, cleanup, and atomic replacement of temporary files.
+- Disables DTD and external entities when parsing XML dictionaries to reduce XXE risk.
+- Added registry-path validation, privilege-handle cleanup, Shell/PIDL cleanup, and temporary-file cleanup.
+- Improved async window-disposal handling, duplicate-click protection, configuration synchronization, and shutdown error handling.
+- Added event unsubscription, icon-resource cleanup, and empty-collection/index guards.
+
+### Tests
+
+- `tools/smoke-test.ps1` checks build, startup, single-instance behavior, and resource loading.
+- `tools/layout-test.ps1` checks window geometry, layout relationships, and sidebar-switch rendering.
+- `tools/regression-test.ps1` runs startup, layout, isolated registry, network-input, and configuration-write checks.
+
+## Main features
+
+- Enable or disable context-menu entries for files, folders, New, Send To, Open With, file types, ShellEx, Internet Explorer, and Win+X.
+- Change menu text, icons, positions, and selected display conditions.
+- Locate registry entries, source files, and commands.
+- Export or delete registry entries.
+- Add custom menu items and commands.
+- Distinguish Windows system entries, third-party software entries, and entries whose origin cannot yet be confirmed.
+
+## Build and run
+
+Open `ContextMenuManager.sln` with Visual Studio 2015+ or a compatible Build Tools installation, then build the Debug or Release configuration.
+
+The Release output is located at:
+
+`ContextMenuManager/bin/Release/ContextMenuManager.exe`
+
+The project targets .NET Framework. The required runtime depends on the project configuration and the target Windows environment.
+
+## Notes
+
+- This application reads and writes registry and context-menu configuration. Create a restore point or export relevant registry entries before making changes.
+- Avoid running multiple context-menu management tools at the same time.
+- If you are unfamiliar with the registry, use the enable/disable switches and be cautious with permanent deletion and detailed editing.
+- System, Software, and Unknown labels are evidence-based classifications using registry data, commands, paths, and names. Special entries may still require manual review.
+- Some changes require refreshing or restarting Windows Explorer before they take effect.
+
+## License and resources
+
+The upstream project uses the MIT License; see [LICENSE](LICENSE). Icons, language files, and other third-party resources from the upstream project remain subject to their original licenses and attribution requirements.
+
+See [OPTIMIZATION-AUDIT.md](OPTIMIZATION-AUDIT.md) for the local improvement record.
