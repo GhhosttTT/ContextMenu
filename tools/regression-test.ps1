@@ -67,6 +67,31 @@ try {
         Remove-Item -LiteralPath $iniPath -Force -ErrorAction SilentlyContinue
     }
 
+    $iniText = @'
+preamble=value]
+  # ignore=comment
+  [General]
+    Probe = first
+    probe = second
+    Equals = one=two
+  [Broken
+    Leaked = no
+  [GENERAL]
+    Other = no
+  [Next]
+    Probe = next
+'@
+    $iniReader = New-Object BluePointLilac.Methods.IniReader
+    $iniReader.LoadStringBuilder((New-Object System.Text.StringBuilder($iniText)))
+    Assert-Condition ($iniReader.Sections.Length -eq 2) 'INI preamble or duplicate section was not ignored.'
+    Assert-Condition ($iniReader.GetValue('general', 'probe') -eq 'first') 'INI first value was not retained.'
+    Assert-Condition ($iniReader.GetValue('General', 'Equals') -eq 'one=two') 'INI value containing equals was altered.'
+    Assert-Condition ($iniReader.GetValue('General', 'Leaked') -eq '') 'Malformed INI section leaked into previous section.'
+    Assert-Condition ($iniReader.GetValue('General', 'Other') -eq '') 'Duplicate INI section was merged.'
+    Assert-Condition ($iniReader.GetValue('Next', 'Probe') -eq 'next') 'Indented INI section was not loaded.'
+    $iniReader.LoadStringBuilder($null)
+    Assert-Condition ($iniReader.Sections.Length -eq 0) 'Null INI input did not reset the reader.'
+
     Write-Output 'regression-test=passed; registry=isolated; network-input=validated; ini-null=validated'
 }
 finally {

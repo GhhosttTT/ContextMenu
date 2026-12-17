@@ -22,62 +22,51 @@ namespace BluePointLilac.Methods
         public void LoadStringBuilder(StringBuilder sb)
         {
             RootDic.Clear();
-            if(sb.ToString().IsNullOrWhiteSpace()) return;
-            List<string> lines = sb.ToString().Split(new[] { "\r\n", "\n" },
-                StringSplitOptions.RemoveEmptyEntries).ToList();//拆分为行
-            lines.ForEach(line => line.Trim());
-            ReadLines(lines);
+            if(sb == null || sb.Length == 0) return;
+            using(var reader = new StringReader(sb.ToString()))
+            {
+                ReadLines(reader);
+            }
         }
 
         public void LoadFile(string filePath)
         {
             RootDic.Clear();
             if(!File.Exists(filePath)) return;
-            List<string> lines = new List<string>();
-            using(StreamReader reader = new StreamReader(filePath, EncodingType.GetType(filePath)))
+            using(var reader = new StreamReader(filePath, EncodingType.GetType(filePath)))
             {
-                while(!reader.EndOfStream)
-                {
-                    string line = reader.ReadLine().Trim();
-                    if(line != string.Empty) lines.Add(line);
-                }
+                ReadLines(reader);
             }
-            ReadLines(lines);
         }
 
-        private void ReadLines(List<string> lines)
+        private void ReadLines(TextReader reader)
         {
-            lines.RemoveAll(
-                line => line.StartsWith(";") || line.StartsWith("#")//移除注释
-                || (!line.StartsWith("[") && !line.Contains("=")));//移除非section行且非key行
-
-            if(lines.Count == 0) return;
-
-            List<int> indexs = new List<int> { 0 };
-            for(int i = 1; i < lines.Count; i++)
+            Dictionary<string, string> keyValues = null;
+            string rawLine;
+            while((rawLine = reader.ReadLine()) != null)
             {
-                if(lines[i].StartsWith("[")) indexs.Add(i);//获取section行号
-            }
-            indexs.Add(lines.Count);
+                string line = rawLine.Trim();
+                if(line.Length == 0 || line.StartsWith(";", StringComparison.Ordinal)
+                    || line.StartsWith("#", StringComparison.Ordinal)) continue;
 
-            for(int i = 0; i < indexs.Count - 1; i++)
-            {
-                string section = lines[indexs[i]];
-                int m = section.IndexOf(']') - 1;
-                if(m < 0) continue;
-                section = section.Substring(1, m);
-                if(RootDic.ContainsKey(section)) continue;
-                var keyValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
-                RootDic.Add(section, keyValues);
-
-                for(int j = indexs[i] + 1; j < indexs[i + 1]; j++)
+                if(line.StartsWith("[", StringComparison.Ordinal))
                 {
-                    int k = lines[j].IndexOf('=');
-                    string key = lines[j].Substring(0, k).TrimEnd();
-                    string value = lines[j].Substring(k + 1).TrimStart();
-                    if(keyValues.ContainsKey(key)) continue;
-                    keyValues.Add(key, value);
+                    keyValues = null;
+                    int closingBracket = line.IndexOf(']');
+                    if(closingBracket < 1) continue;
+                    string section = line.Substring(1, closingBracket - 1);
+                    // Keep the existing first-section and first-key priority.
+                    if(RootDic.ContainsKey(section)) continue;
+                    keyValues = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+                    RootDic.Add(section, keyValues);
+                    continue;
                 }
+
+                int equals = line.IndexOf('=');
+                if(keyValues == null || equals < 0) continue;
+                string key = line.Substring(0, equals).TrimEnd();
+                if(!keyValues.ContainsKey(key))
+                    keyValues.Add(key, line.Substring(equals + 1).TrimStart());
             }
         }
 
